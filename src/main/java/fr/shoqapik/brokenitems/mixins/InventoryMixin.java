@@ -16,35 +16,32 @@ import java.util.List;
 public abstract class InventoryMixin {
 
     @Shadow @Final private List<NonNullList<ItemStack>> compartments;
-
     @Shadow @Final public Player player;
-
     @Shadow public int selected;
-
     @Shadow @Final public NonNullList<ItemStack> armor;
 
     /**
-     * @author
-     * @reason
+     * @author Shoqapik
+     * @reason Prevent broken armor from ticking — 1.20.1 port
      */
     @Overwrite
     public void tick() {
-        for(NonNullList<ItemStack> nonnulllist : this.compartments) {
-            for(int i = 0; i < nonnulllist.size(); ++i) {
-                if (!nonnulllist.get(i).isEmpty()) {
-                    nonnulllist.get(i).inventoryTick(this.player.level, this.player, i, this.selected == i);
+        for (NonNullList<ItemStack> list : this.compartments) {
+            for (int i = 0; i < list.size(); ++i) {
+                if (!list.get(i).isEmpty()) {
+                    // En 1.20.1: player.level() es método
+                    list.get(i).inventoryTick(this.player.level(), this.player, i, this.selected == i);
                 }
             }
         }
-        armor.forEach(e -> onArmorTick(e));
+        armor.forEach(this::onArmorTick);
     }
 
-    public void onArmorTick(ItemStack e){
-        if(e.isDamageableItem() && BrokenItemsEvents.isItemBroken(e)){
-
-        }else {
-            e.onArmorTick(player.level, player);
+    public void onArmorTick(ItemStack stack) {
+        if (stack.isDamageableItem() && BrokenItemsEvents.isItemBroken(stack)) {
+            // No tick for broken armor
+        } else {
+            stack.onArmorTick(player.level(), player);
         }
     }
-
 }
