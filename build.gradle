@@ -1,50 +1,29 @@
 plugins {
     id 'java'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
+    id 'net.neoforged.gradle.userdev' version '7.0.145'
 }
 
 version = '2.0.0'
 group = 'fr.shoqapik.brokenitems'
 
 base {
-    archivesName = 'brokenitems-Forge-1.20.1'
+    archivesName = 'brokenitems-NeoForge-1.21.1'
 }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
-
-    copyIdeResources = true
-
-    runs {
-        client {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-            mods {
-                brokenitems { source sourceSets.main }
-            }
-        }
-        server {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-            mods {
-                brokenitems { source sourceSets.main }
-            }
-        }
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        modSource project.sourceSets.main
     }
-}
-
-mixin {
-    add sourceSets.main, 'mixins.brokenitems.refmap.json'
-    config 'mixins.brokenitems.json'
+    client {}
+    server { programArgument '--nogui' }
 }
 
 repositories {
@@ -52,27 +31,13 @@ repositories {
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.3.10'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation "net.neoforged:neoforge:21.1.86"
 }
-
-jar {
-    manifest {
-        attributes([
-            "Specification-Title"    : "brokenitems",
-            "Specification-Version"  : "1",
-            "Implementation-Title"   : project.name,
-            "Implementation-Version" : project.jar.archiveVersion,
-        ])
-    }
-}
-
-jar.finalizedBy('reobfJar')
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [mod_version: project.version]
     inputs.properties replaceProperties
-    filesMatching(['META-INF/mods.toml']) {
+    filesMatching(['META-INF/neoforge.mods.toml']) {
         expand replaceProperties
     }
 }

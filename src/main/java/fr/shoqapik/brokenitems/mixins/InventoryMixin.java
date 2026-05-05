@@ -22,26 +22,24 @@ public abstract class InventoryMixin {
 
     /**
      * @author Shoqapik
-     * @reason Prevent broken armor from ticking — 1.20.1 port
+     * @reason Prevent broken armor from ticking — NeoForge 1.21.1
      */
     @Overwrite
     public void tick() {
         for (NonNullList<ItemStack> list : this.compartments) {
             for (int i = 0; i < list.size(); ++i) {
                 if (!list.get(i).isEmpty()) {
-                    // En 1.20.1: player.level() es método
                     list.get(i).inventoryTick(this.player.level(), this.player, i, this.selected == i);
                 }
             }
         }
-        armor.forEach(this::onArmorTick);
-    }
-
-    public void onArmorTick(ItemStack stack) {
-        if (stack.isDamageableItem() && BrokenItemsEvents.isItemBroken(stack)) {
-            // No tick for broken armor
-        } else {
-            stack.onArmorTick(player.level(), player);
+        // En NeoForge 1.21.1 onArmorTick fue eliminado de ItemStack
+        // El tick de armadura se hace via inventoryTick en los slots de armadura
+        for (int i = 0; i < this.armor.size(); i++) {
+            ItemStack stack = this.armor.get(i);
+            if (!stack.isEmpty() && !(stack.isDamageableItem() && BrokenItemsEvents.isItemBroken(stack))) {
+                stack.inventoryTick(this.player.level(), this.player, i, false);
+            }
         }
     }
 }

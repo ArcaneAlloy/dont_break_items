@@ -1,13 +1,13 @@
 package fr.shoqapik.brokenitems.mixins;
 
 import fr.shoqapik.brokenitems.BrokenItemsEvents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.advancements.CriteriaTriggers;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,38 +18,44 @@ import java.util.function.Consumer;
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
 
+    @Shadow public abstract boolean isDamageableItem();
+    @Shadow public abstract int getDamageValue();
+    @Shadow public abstract int getMaxDamage();
+    @Shadow public abstract void setDamageValue(int damage);
+    @Shadow public abstract void shrink(int amount);
     @Shadow public abstract Item getItem();
-    @Shadow @Nullable public abstract CompoundTag getTag();
-    @Shadow public abstract void setTag(@org.jetbrains.annotations.Nullable CompoundTag tag);
 
     /**
      * @author Shoqapik
-     * @reason Prevent items from being destroyed — 1.20.1 port
+     * @reason Prevent items from being destroyed — NeoForge 1.21.1
      */
     @Overwrite
-    public <T extends LivingEntity> void hurtAndBreak(int amount, T entity, Consumer<T> onBroken) {
+    public void hurtAndBreak(int amount, ServerLevel level, @Nullable LivingEntity entity, Consumer<Item> onBroken) {
         ItemStack stack = (ItemStack)(Object) this;
 
-        if (!entity.level().isClientSide && (!(entity instanceof Player player) || !player.getAbilities().instabuild)) {
-            if (stack.isDamageableItem()) {
-                amount = this.getItem().damageItem(stack, amount, entity, onBroken);
-                if (stack.hurt(amount, entity.getRandom(), entity instanceof ServerPlayer sp ? sp : null)) {
-                    if (stack.isDamageableItem() && BrokenItemsEvents.isItemBroken(stack)) {
-                        // Clamp at max-1 instead of destroying — enchantments stay
-                        stack.setDamageValue(stack.getMaxDamage() - 1);
+        if (this.isDamageableItem()) {
+            amount = this.getItem().damageItem(stack, amount, entity, onBroken);
+            if (entity == null || !entity.hasInfiniteMaterials()) {
+                if (amount > 0) {
+                    amount = EnchantmentHelper.processDurabilityChange(level, stack, amount);
+                    if (amount <= 0) return;
+                }
+                if (entity instanceof ServerPlayer sp && amount != 0) {
+                    CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(sp, stack, this.getDamageValue() + amount);
+                }
+                int newDamage = this.getDamageValue() + amount;
+                this.setDamageValue(newDamage);
+                if (newDamage >= this.getMaxDamage()) {
+                    if (BrokenItemsEvents.isItemBroken(stack)) {
+                        // Clamp al máximo - 1 en vez de destruir
+                        this.setDamageValue(this.getMaxDamage() - 1);
                     } else {
-                        onBroken.accept(entity);
                         Item item = this.getItem();
-                        stack.shrink(1);
-                        if (entity instanceof Player p) {
-                            p.awardStat(Stats.ITEM_BROKEN.get(item));
-                        }
-                        stack.setDamageValue(0);
+                        this.shrink(1);
+                        onBroken.accept(item);
                     }
                 }
             }
         }
     }
-    // getEnchantmentTags() NO se sobreescribe — los encantamientos deben seguir visibles
-    // y presentes en el item aunque esté roto. El bloqueo de uso ya lo gestiona handleEvent.
 }
