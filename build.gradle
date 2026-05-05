@@ -5,9 +5,9 @@ plugins {
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.0'
+version = '1.19.2-1.19.4-1.2'
 group = 'fr.shoqapik.brokenitems' // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-archivesBaseName = 'brokenitems'
+archivesBaseName = 'dont_break_items'
 
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
