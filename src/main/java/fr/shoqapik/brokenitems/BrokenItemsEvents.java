@@ -10,6 +10,7 @@ import net.minecraft.world.item.*;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.*;
 import net.minecraftforge.eventbus.api.Event;
@@ -46,6 +47,32 @@ public class BrokenItemsEvents {
     public void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
         handleEvent(player, player.getMainHandItem(), event);
+    }
+
+    // -------------------------------------------------------------------------
+    // Escudo roto: impedir inicio y continuación del uso (bloqueo)
+    // LivingEntityUseItemEvent es el nombre correcto en Forge 1.19.2-43.x
+    // -------------------------------------------------------------------------
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public void onUseItemStart(LivingEntityUseItemEvent.Start event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        ItemStack item = event.getItem();
+        if (!item.isEmpty() && item.isDamageableItem() && isItemBroken(item)) {
+            event.setCanceled(true);
+            sendBrokenToolMessage(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public void onUseItemTick(LivingEntityUseItemEvent.Tick event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        ItemStack item = event.getItem();
+        if (!item.isEmpty() && item.isDamageableItem() && isItemBroken(item)) {
+            event.setCanceled(true);
+            // Forzar al jugador a dejar de usar el ítem si de algún modo ya empezó
+            player.stopUsingItem();
+        }
     }
 
     // -------------------------------------------------------------------------
